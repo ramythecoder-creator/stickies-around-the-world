@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1424">
+<title>Stickies Around the World</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--bg:#091321;--panel:#111f32;--panel2:#172941;--line:#263b55;--text:#f3f7fc;--muted:#9db0c8;--accent:#78b7ff;--green:#75d6ad}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3554 0%,var(--bg) 55%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{max-width:1440px;margin:auto;padding:28px 24px 18px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.04em;margin:7px 0 5px}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.live{display:flex;align-items:center;gap:8px;border:1px solid #285743;background:#102c27;color:#9ce7c4;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.dot{width:7px;height:7px;background:#61d69f;border-radius:50%;box-shadow:0 0 12px #61d69f}
+main{max-width:1440px;margin:auto;padding:0 24px 40px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 14px;flex-wrap:wrap}
+.count{color:var(--muted);font-size:13px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+button,.searchbox button{border:1px solid var(--line);background:#1a2c43;color:var(--text);padding:10px 14px;border-radius:10px;font-weight:650;cursor:pointer}
+button:hover{border-color:#5a8cbd;background:#203954}
+button.primary{background:#d7eaff;color:#0b1b2b;border-color:#d7eaff}
+button.ghost{background:transparent}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr);gap:16px}
+.mapwrap,.side{background:rgba(17,31,50,.92);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 16px 45px #0003}
+.maphead{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.maphead strong{font-size:14px}.maphead span{font-size:11px;color:var(--muted)}
+#map{height:610px;background:#10243a}
+.leaflet-container{font:inherit}
+.leaflet-control-attribution{font-size:9px!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#12243a;color:#f3f7fc}
+.leaflet-popup-content{margin:13px 16px;min-width:175px}
+.leaflet-popup-content a{color:#9ccaff}
+.popup-name{font-size:15px;font-weight:750}.popup-person{color:#a9bdd4;font-size:12px;margin:3px 0 10px}
+.popup-time{font-size:25px;font-weight:800;letter-spacing:-.04em}.popup-date{font-size:11px;color:#a9bdd4;margin-top:2px}
+.pin{display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;transform:translateY(-4px);filter:drop-shadow(0 3px 5px #0009)}
+.pin-dot{width:12px;height:12px;border-radius:50%;background:#8cc5ff;border:2px solid #fff;box-shadow:0 0 0 4px #8cc5ff35}
+.pin-label{background:#0b1b2cdd;border:1px solid #46627f;color:#f5f9ff;border-radius:6px;padding:3px 6px;font-size:10px;font-weight:700}
+.side{display:flex;flex-direction:column;max-height:680px}
+.sidehead{padding:15px 16px;border-bottom:1px solid var(--line)}
+.sidehead h2{font-size:15px;margin:0 0 4px}.sidehead p{font-size:11px;color:var(--muted);margin:0}
+#clocks{overflow:auto;padding:6px 12px 12px}
+.clockrow{padding:12px 5px;border-bottom:1px solid #26384d;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.clockrow:last-child{border-bottom:0}
+.place{font-weight:700;font-size:13px}.people{font-size:11px;color:var(--muted);margin-top:3px}
+.clockright{text-align:right;flex-shrink:0}.time{font-size:19px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.date{font-size:10px;color:var(--muted);margin-top:2px}
+.custom-tag{color:#9ce7c4;font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-left:5px}
+.remove{font-size:10px;padding:4px 7px;margin-top:4px}
+footer{max-width:1440px;margin:16px auto 0;padding:0 24px;color:#8297b1;font-size:11px;line-height:1.6}
+.modalback{position:fixed;inset:0;background:#020812bb;display:none;align-items:center;justify-content:center;padding:18px;z-index:2000}
+.modalback.show{display:flex}.modal{width:min(480px,100%);background:#122239;border:1px solid #38516e;border-radius:17px;padding:21px;box-shadow:0 25px 80px #0009}
+.modal h2{margin:0 0 7px;font-size:20px}.modal p{color:var(--muted);font-size:13px;line-height:1.5}
+.searchbox{display:flex;gap:8px;margin-top:15px}.searchbox input{min-width:0;flex:1;background:#091727;border:1px solid #3a526f;color:white;border-radius:9px;padding:11px 12px;font:inherit}
+.results{margin-top:10px;max-height:240px;overflow:auto}.result{width:100%;text-align:left;margin:5px 0;background:#1a304a}.result small{display:block;color:#a8bdd4;font-weight:400;margin-top:3px}
+.modalfoot{display:flex;justify-content:flex-end;margin-top:16px}
+.notice{font-size:11px!important;color:#8fa6c1!important}
+@media(max-width:900px){.layout{grid-template-columns:1fr}#map{height:470px}.side{max-height:520px}}
+@media(max-width:560px){header{padding:22px 16px 15px;align-items:flex-start}main{padding:0 12px 28px}footer{padding:0 14px}.live{font-size:10px;padding:7px 9px}#map{height:390px}.maphead{padding:13px}.side{max-height:450px}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="eyebrow">One world · many time zones</div><h1>Stickies Around the World</h1><p class="sub">A little window into where everyone is.</p></div>
+ <div class="live"><i class="dot"></i> LIVE LOCAL TIMES</div>
+</header>
+<main>
+ <div class="toolbar">
+  <div class="count" id="count">25 shared locations</div>
+  <div class="actions"><button class="ghost" id="fit">Show whole world</button><button class="primary" id="add">＋ Add a city</button></div>
+ </div>
+ <div class="layout">
+  <section class="mapwrap">
+   <div class="maphead"><strong>Where in the world are our Stickies?</strong><span>Tap a marker for the local time</span></div>
+   <div id="map" aria-label="Interactive world map"><div id="mapFallback" style="padding:24px;color:#b9cbe0;text-align:center;font-size:13px">Loading the interactive map… If this message stays here, open the page in Safari with an internet connection.</div></div>
+  </section>
+  <aside class="side">
+   <div class="sidehead"><h2>Local clocks</h2><p>Digital time · AM/PM · local date</p></div>
+   <div id="clocks"></div>
+  </aside>
+ </div>
+</main>
+<footer>
+ Shared locations are part of this page. Cities you add are saved only in this browser on this device and won't change the shared map for anyone else. Map tiles © OpenStreetMap contributors. City search uses Open-Meteo geocoding.
+</footer>
+<div class="modalback" id="modal">
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <h2 id="modalTitle">Add a city</h2>
+  <p>Search for a city anywhere in the world. Choose the correct result to add its local clock to your personal map.</p>
+  <div class="searchbox"><input id="query" placeholder="e.g. Kyoto, Japan" autocomplete="off"><button class="primary" id="search">Search</button></div>
+  <div class="results" id="results"></div>
+  <p class="notice">Personal additions are stored in this browser only. They don't alter the shared list.</p>
+  <div class="modalfoot"><button class="ghost" id="close">Close</button></div>
+ </div>
+</div>
+<script>
+const SHARED = [
+ {city:"Boston",region:"Massachusetts, USA",people:"Katie JB",lat:42.3601,lon:-71.0589,tz:"America/New_York"},
+ {city:"Shepparton",region:"Australia",people:"Lisa",lat:-36.3833,lon:145.4000,tz:"Australia/Melbourne"},
+ {city:"Melbourne",region:"Australia",people:"Chandler",lat:-37.8136,lon:144.9631,tz:"Australia/Melbourne"},
+ {city:"Anaheim",region:"California, USA",people:"Jess",lat:33.8366,lon:-117.9143,tz:"America/Los_Angeles"},
+ {city:"Chicago",region:"Illinois, USA",people:"Katie K",lat:41.8781,lon:-87.6298,tz:"America/Chicago"},
+ {city:"Vancouver",region:"British Columbia, Canada",people:"Kate G",lat:49.2827,lon:-123.1207,tz:"America/Vancouver"},
+ {city:"Delhi",region:"India",people:"Palak & Ramya",lat:28.6139,lon:77.2090,tz:"Asia/Kolkata"},
+ {city:"New York",region:"New York, USA",people:"Leah",lat:40.7128,lon:-74.0060,tz:"America/New_York"},
+ {city:"Helsinki",region:"Finland",people:"Victoria",lat:60.1699,lon:24.9384,tz:"Europe/Helsinki"},
+ {city:"London",region:"United Kingdom",people:"Marivi",lat:51.5072,lon:-0.1276,tz:"Europe/London"},
+ {city:"Thurrock",region:"Essex, United Kingdom",people:"Lauren D",lat:51.4934,lon:0.3529,tz:"Europe/London"},
+ {city:"Reykjavík",region:"Iceland",people:"Soir",lat:64.1466,lon:-21.9426,tz:"Atlantic/Reykjavik"},
+ {city:"Brisbane",region:"Australia",people:"Esther, Victoria C",lat:-27.4698,lon:153.0251,tz:"Australia/Brisbane"},
+ {city:"Jackson",region:"Mississippi, USA",people:"Shannon",lat:32.2988,lon:-90.1848,tz:"America/Chicago"},
+ {city:"Paris",region:"France",people:"Emma & Pao",lat:48.8566,lon:2.3522,tz:"Europe/Paris"},
+ {city:"Wakefield",region:"United Kingdom",people:"Dani",lat:53.6833,lon:-1.5059,tz:"Europe/London"},
+ {city:"Wuppertal",region:"Germany",people:"Janina",lat:51.2562,lon:7.1508,tz:"Europe/Berlin"},
+ {city:"Imperatriz",region:"Maranhão, Brazil",people:"Amanda",lat:-5.5264,lon:-47.4797,tz:"America/Fortaleza"},
+ {city:"Adelaide",region:"Australia",people:"Em",lat:-34.9285,lon:138.6007,tz:"Australia/Adelaide"},
+ {city:"Bílina",region:"Czech Republic",people:"Petra",lat:50.5485,lon:13.7754,tz:"Europe/Prague"},
+ {city:"Hilversum",region:"Netherlands",people:"Nathalie",lat:52.2292,lon:5.1669,tz:"Europe/Amsterdam"},
+ {city:"Seattle",region:"Washington, USA",people:"Alana",lat:47.6062,lon:-122.3321,tz:"America/Los_Angeles"},
+ {city:"Los Angeles",region:"California, USA",people:"Sarah",lat:34.0522,lon:-118.2437,tz:"America/Los_Angeles"},
+ {city:"Hamburg",region:"Germany",people:"S",lat:53.5511,lon:9.9937,tz:"Europe/Berlin"},
+ {city:"Berlin",region:"Germany",people:"S",lat:52.5200,lon:13.4050,tz:"Europe/Berlin"}
+];
+const STORAGE_KEY="world-clock-personal-cities-v1";
+let personal=[];
+try{personal=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");if(!Array.isArray(personal))personal=[];}catch(e){personal=[];}
+const all=()=>[...SHARED,...personal];
+let map=null, markers=[];
+function initMap(){
+ if(!window.L){document.getElementById("mapFallback").textContent="The interactive map library couldn't load. Please open this page in Safari and check your internet connection. Your city clocks can still be used below.";return;}
+ document.getElementById("mapFallback")?.remove();
+ map=L.map("map",{worldCopyJump:true,scrollWheelZoom:true}).setView([23,8],2);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+}
+const fmt=(tz,opts)=>new Intl.DateTimeFormat("en-US",{timeZone:tz,...opts});
+function timeParts(tz){const now=new Date();return {time:fmt(tz,{hour:"numeric",minute:"2-digit",hour12:true}).format(now),date:fmt(tz,{weekday:"long",month:"short",day:"numeric",year:"numeric"}).format(now)}}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function popupHTML(c){const t=timeParts(c.tz);return `<div class="popup-name">${safe(c.city)}</div><div class="popup-person">${safe(c.region)} · ${safe(c.people||"You")}</div><div class="popup-time">${t.time}</div><div class="popup-date">${t.date}</div>`;}
+function iconFor(c){return L.divIcon({className:"",html:`<div class="pin"><div class="pin-dot"></div><div class="pin-label">${safe(c.people||c.city)}</div></div>`,iconSize:[1,1],iconAnchor:[0,0]});}
+function renderMap(){if(map){markers.forEach(m=>map.removeLayer(m));markers=[];all().forEach(c=>{const m=L.marker([c.lat,c.lon],{icon:iconFor(c)}).addTo(map);m.bindPopup(()=>popupHTML(c));markers.push(m);});if(markers.length)map.fitBounds(L.featureGroup(markers).getBounds().pad(.12),{maxZoom:3});}document.getElementById("count").textContent=`${SHARED.length} shared locations · ${personal.length} personal ${personal.length===1?"addition":"additions"}`;}
+function renderClocks(){const host=document.getElementById("clocks");host.innerHTML="";all().forEach((c,i)=>{const t=timeParts(c.tz),isPersonal=i>=SHARED.length;const row=document.createElement("div");row.className="clockrow";row.innerHTML=`<div><div class="place">${safe(c.city)}${isPersonal?'<span class="custom-tag">My city</span>':''}</div><div class="people">${safe(c.people||"Personal addition")} · ${safe(c.region)}</div>${isPersonal?`<button class="remove" data-remove="${i-SHARED.length}">Remove</button>`:""}</div><div class="clockright"><div class="time">${t.time}</div><div class="date">${t.date}</div></div>`;row.addEventListener("click",e=>{if(e.target.closest("[data-remove]"))return;const m=markers[i];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),4));m.openPopup();}});host.appendChild(row);});host.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();personal.splice(Number(b.dataset.remove),1);savePersonal();refresh();}));}
+function savePersonal(){localStorage.setItem(STORAGE_KEY,JSON.stringify(personal));}
+function refresh(){renderMap();renderClocks();}
+document.getElementById("fit").addEventListener("click",()=>{if(map&&markers.length)map.fitBounds(L.featureGroup(markers).getBounds().pad(.12),{maxZoom:3});});
+const modal=document.getElementById("modal"),query=document.getElementById("query"),results=document.getElementById("results");
+document.getElementById("add").onclick=()=>{modal.classList.add("show");query.focus();};
+document.getElementById("close").onclick=()=>modal.classList.remove("show");
+modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("show");});
+query.addEventListener("keydown",e=>{if(e.key==="Enter")searchCities();});
+document.getElementById("search").onclick=searchCities;
+async function searchCities(){const q=query.value.trim();if(!q)return;results.innerHTML='<p class="notice">Searching…</p>';try{const url="https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&count=8&language=en&format=json";const r=await fetch(url);if(!r.ok)throw new Error("Search unavailable");const data=await r.json();results.innerHTML="";(data.results||[]).forEach(place=>{if(!place.timezone)return;const label=[place.name,place.admin1,place.country].filter(Boolean).join(", ");const b=document.createElement("button");b.className="result";b.innerHTML=`${safe(place.name)}<small>${safe([place.admin1,place.country].filter(Boolean).join(", "))}</small>`;b.onclick=()=>{const key=label.toLowerCase();if(all().some(c=>(c.city+", "+c.region).toLowerCase()===key)){results.innerHTML='<p class="notice">That location is already on the map.</p>';return;}personal.push({city:place.name,region:[place.admin1,place.country].filter(Boolean).join(", "),people:"You",lat:place.latitude,lon:place.longitude,tz:place.timezone});savePersonal();refresh();modal.classList.remove("show");query.value="";results.innerHTML="";};results.appendChild(b);});if(!data.results?.length)results.innerHTML='<p class="notice">No matches found. Try adding a country or region.</p>';}catch(err){results.innerHTML='<p class="notice">Could not search right now. Please check your internet connection and try again.</p>';}}
+refresh();setInterval(renderClocks,1000);
+// Load the map library after the clocks are ready; try a second CDN if the first is blocked.
+function loadLeaflet(urls,index=0){if(index>=urls.length){renderMap();return;}const script=document.createElement("script");script.src=urls[index];script.onload=()=>{initMap();refresh();};script.onerror=()=>loadLeaflet(urls,index+1);document.head.appendChild(script);}
+loadLeaflet(["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"]);
+</script>
+</body>
+</html>
