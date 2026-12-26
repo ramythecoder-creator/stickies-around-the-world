@@ -38,7 +38,7 @@ button.ghost{background:transparent}
 .popup-time{font-size:25px;font-weight:800;letter-spacing:-.04em}.popup-date{font-size:11px;color:#a9bdd4;margin-top:2px}
 .pin{display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;transform:translateY(-4px);filter:drop-shadow(0 3px 5px #0009)}
 .pin-dot{width:12px;height:12px;border-radius:50%;background:#8cc5ff;border:2px solid #fff;box-shadow:0 0 0 4px #8cc5ff35}
-.pin-label{background:#0b1b2cee;border:1px solid #46627f;color:#f5f9ff;border-radius:7px;padding:4px 7px;font-size:10px;font-weight:700;line-height:1.25;text-align:center}.pin-time{display:block;color:#9dccff;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+.pin-label{display:block;background:#0b1b2cee;border:1px solid #46627f;color:#f5f9ff;border-radius:7px;padding:4px 7px;font-size:10px;font-weight:700;line-height:1.25;text-align:center;white-space:nowrap;backdrop-filter:blur(5px)}.pin-time{display:block;color:#9dccff;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}#map:not(.labels-visible) .pin-label{display:block}
 .side{display:flex;flex-direction:column;max-height:680px}
 .sidehead{padding:15px 16px;border-bottom:1px solid var(--line)}
 .sidehead h2{font-size:15px;margin:0 0 4px}.sidehead p{font-size:11px;color:var(--muted);margin:0}
@@ -46,7 +46,7 @@ button.ghost{background:transparent}
 .clockrow{padding:12px 5px;border-bottom:1px solid #26384d;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .clockrow:last-child{border-bottom:0}
 .place{font-weight:700;font-size:13px}.people{font-size:11px;color:var(--muted);margin-top:3px}
-.clockright{text-align:right;flex-shrink:0}.time{font-size:19px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.date{font-size:10px;color:var(--muted);margin-top:2px}
+.clockright{text-align:right;flex-shrink:0}.time{font-size:19px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.date{font-size:10px;color:var(--muted);margin-top:2px}.greeting{display:inline-block;margin-top:5px;padding:4px 8px;border-radius:999px;background:#173b5b;color:#b9ddff;font-size:10px;font-weight:700}.popup-greeting{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:999px;background:#173b5b;color:#b9ddff;font-size:11px;font-weight:700}
 .custom-tag{color:#9ce7c4;font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-left:5px}
 .remove{font-size:10px;padding:4px 7px;margin-top:4px}
 footer{max-width:1440px;margin:16px auto 0;padding:0 24px;color:#8297b1;font-size:11px;line-height:1.6}
@@ -73,7 +73,7 @@ footer{max-width:1440px;margin:16px auto 0;padding:0 24px;color:#8297b1;font-siz
  </div>
  <div class="layout">
   <section class="mapwrap">
-   <div class="maphead"><strong>Where in the world are our Stickies?</strong><span>Tap a marker for the local time</span></div>
+   <div class="maphead"><strong>Where in the world are our Stickies?</strong><span id="mapHint">Tap a dot · zoom in for names and times</span></div>
    <div id="map" aria-label="Interactive world map"><div id="mapFallback" style="padding:24px;color:#b9cbe0;text-align:center;font-size:13px">Loading the interactive map… If this message stays here, open the page in Safari with an internet connection.</div></div>
   </section>
   <aside class="side">
@@ -132,16 +132,19 @@ function initMap(){
  if(!window.L){document.getElementById("mapFallback").textContent="The interactive map library couldn't load. Please open this page in Safari and check your internet connection. Your city clocks can still be used below.";return;}
  document.getElementById("mapFallback")?.remove();
  map=L.map("map",{worldCopyJump:true,scrollWheelZoom:true}).setView([23,8],2);
+ map.on("zoomend",updateLabelVisibility);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 }
 const fmt=(tz,opts)=>new Intl.DateTimeFormat("en-US",{timeZone:tz,...opts});
 function timeParts(tz){const now=new Date();return {time:fmt(tz,{hour:"numeric",minute:"2-digit",hour12:true}).format(now),date:fmt(tz,{weekday:"long",month:"short",day:"numeric",year:"numeric"}).format(now)}}
+function greetingFor(tz){const hour=Number(fmt(tz,{hour:"numeric",hourCycle:"h23"}).format(new Date()));if(hour>=5&&hour<12)return "Good morning ☀️";if(hour>=12&&hour<17)return "Good afternoon 🌤️";if(hour>=17&&hour<21)return "Good evening 🌆";return "Good night 🌙";}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function popupHTML(c){const t=timeParts(c.tz);return `<div class="popup-name">${safe(c.city)}</div><div class="popup-person">${safe(c.region)} · ${safe(c.people||"You")}</div><div class="popup-time">${t.time}</div><div class="popup-date">${t.date}</div>`;}
+function popupHTML(c){const t=timeParts(c.tz);return `<div class="popup-name">${safe(c.city)}</div><div class="popup-person">${safe(c.region)} · ${safe(c.people||"You")}</div><div class="popup-time">${t.time}</div><div class="popup-date">${t.date}</div><div class="popup-greeting">${greetingFor(c.tz)}</div>`;}
 function iconFor(c){const t=timeParts(c.tz);return L.divIcon({className:"",html:`<div class="pin"><div class="pin-dot"></div><div class="pin-label">${safe(c.people||c.city)}<span class="pin-time">${t.time}</span></div></div>`,iconSize:[1,1],iconAnchor:[0,0]});}
-function renderMap(){if(map){markers.forEach(m=>map.removeLayer(m));markers=[];all().forEach(c=>{const m=L.marker([c.lat,c.lon],{icon:iconFor(c)}).addTo(map);m.bindPopup(()=>popupHTML(c));markers.push(m);});if(markers.length)map.fitBounds(L.featureGroup(markers).getBounds().pad(.12),{maxZoom:3});}document.getElementById("count").textContent=`${SHARED.length} shared locations · ${personal.length} personal ${personal.length===1?"addition":"additions"}`;}
-function updateMarkerLabels(){if(!map)return;all().forEach((c,i)=>{if(markers[i])markers[i].setIcon(iconFor(c));});}
-function renderClocks(){const host=document.getElementById("clocks");host.innerHTML="";all().forEach((c,i)=>{const t=timeParts(c.tz),isPersonal=i>=SHARED.length;const row=document.createElement("div");row.className="clockrow";row.innerHTML=`<div><div class="place">${safe(c.city)}${isPersonal?'<span class="custom-tag">My city</span>':''}</div><div class="people">${safe(c.people||"Personal addition")} · ${safe(c.region)}</div>${isPersonal?`<button class="remove" data-remove="${i-SHARED.length}">Remove</button>`:""}</div><div class="clockright"><div class="time">${t.time}</div><div class="date">${t.date}</div></div>`;row.addEventListener("click",e=>{if(e.target.closest("[data-remove]"))return;const m=markers[i];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),4));m.openPopup();}});host.appendChild(row);});host.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();personal.splice(Number(b.dataset.remove),1);savePersonal();refresh();}));}
+function updateLabelVisibility(){if(!map)return;document.getElementById("map").classList.add("labels-visible");const hint=document.getElementById("mapHint");if(hint)hint.textContent="Names and live times · tap a marker for details";}
+function renderMap(){if(map){markers.forEach(m=>map.removeLayer(m));markers=[];all().forEach(c=>{const m=L.marker([c.lat,c.lon],{icon:iconFor(c)}).addTo(map);m.bindPopup(()=>popupHTML(c));markers.push(m);});if(markers.length)map.fitBounds(L.featureGroup(markers).getBounds().pad(.12),{maxZoom:3});updateLabelVisibility();}document.getElementById("count").textContent=`${SHARED.length} shared locations · ${personal.length} personal ${personal.length===1?"addition":"additions"}`;}
+function updateMarkerLabels(){if(!map)return;all().forEach((c,i)=>{if(markers[i])markers[i].setIcon(iconFor(c));});updateLabelVisibility();}
+function renderClocks(){const host=document.getElementById("clocks");host.innerHTML="";all().forEach((c,i)=>{const t=timeParts(c.tz),isPersonal=i>=SHARED.length;const row=document.createElement("div");row.className="clockrow";row.innerHTML=`<div><div class="place">${safe(c.city)}${isPersonal?'<span class="custom-tag">My city</span>':''}</div><div class="people">${safe(c.people||"Personal addition")} · ${safe(c.region)}</div>${isPersonal?`<button class="remove" data-remove="${i-SHARED.length}">Remove</button>`:""}</div><div class="clockright"><div class="time">${t.time}</div><div class="date">${t.date}</div><div class="greeting">${greetingFor(c.tz)}</div></div>`;row.addEventListener("click",e=>{if(e.target.closest("[data-remove]"))return;const m=markers[i];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),4));m.openPopup();}});host.appendChild(row);});host.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();personal.splice(Number(b.dataset.remove),1);savePersonal();refresh();}));}
 function savePersonal(){localStorage.setItem(STORAGE_KEY,JSON.stringify(personal));}
 function refresh(){renderMap();renderClocks();}
 document.getElementById("fit").addEventListener("click",()=>{if(map&&markers.length)map.fitBounds(L.featureGroup(markers).getBounds().pad(.12),{maxZoom:3});});
