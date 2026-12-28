@@ -14,7 +14,7 @@ main{padding:0 22px 42px}.hero{border:1px solid #3a4d6a;background:linear-gradie
 <nav class="site-nav" aria-label="Main navigation"><a href="./">🌍 World Clock</a><a class="active" href="./birthdays.html">🎂 Birthday Club</a></nav>
 <main>
 <section class="hero" aria-live="polite"><div class="eyebrow pink" id="spotlightLabel">NEXT STICKY BIRTHDAY</div><h2 id="spotlightTitle">A little older, a lot more loved.</h2><p id="spotlightIntro">Counting down to our next celebration.</p><div class="spotlight"><div><div class="spotlight-name" id="spotlightName">Loading…</div><div class="spotlight-meta" id="spotlightMeta"></div></div><div class="countdown"><strong id="countdownNumber">—</strong><span id="countdownUnit">days to go</span></div></div></section>
-<div class="section-title"><div><h2>Birthday calendar</h2><p>All our confirmed birthdays, month by month.</p></div><span class="pill" id="birthdayCount">27 birthdays</span></div>
+<div class="section-title"><div><h2>Birthday calendar</h2><p>All our birthdays, month by month.</p></div><span class="pill" id="birthdayCount">29 birthdays</span></div>
 <section class="month-grid" id="months" aria-label="Birthday calendar"></section>
 <section class="guestbook"><div class="guestbook-tools"><div><h2>💌 Leave a little love</h2><p>Birthday wishes, inside jokes, virtual hugs — a little note from one Sticky to another.</p></div><a class="admin-link" href="#admin" id="adminLink">Admin</a></div>
 <div class="guestbook-note" id="guestbookNote">The shared guestbook is almost ready. Once the free Apps Script endpoint is deployed, wishes will appear here for everyone.</div>
@@ -28,6 +28,7 @@ const BIRTHDAYS = [
   {name:'Kate G',month:2,day:9,tz:'America/Vancouver'},
   {name:'Emma',month:2,day:21,tz:'Europe/Paris'},
   {name:'Tine',month:3,day:14,tz:'Europe/Berlin'},
+  {name:'SóIR',month:3,day:23,tz:'Atlantic/Reykjavik'},
   {name:'Alana',month:3,day:22,tz:'America/Los_Angeles'},
   {name:'Kate JB',month:4,day:19,tz:'America/New_York'},
   {name:'Lauren D',month:4,day:25,tz:'Europe/London'},
@@ -37,6 +38,7 @@ const BIRTHDAYS = [
   {name:'Petra',month:7,day:3,tz:'Europe/Prague'},
   {name:'Esther',month:7,day:27,tz:'Australia/Brisbane'},
   {name:'Leah',month:7,day:28,tz:'America/New_York'},
+  {name:'Shuka Sahra',month:8,day:19,tz:'Europe/Berlin'},
   {name:'Janina',month:8,day:23,tz:'Europe/Berlin'},
   {name:'Dani',month:9,day:2,tz:'Europe/London'},
   {name:'Kathi',month:9,day:14,tz:'Europe/Berlin'},
@@ -59,7 +61,7 @@ function daysUntil(b){const t=localToday(b.tz);let year=t.year;let candidate=Dat
 function isBirthdayToday(b){const t=localToday(b.tz);return t.month===b.month&&t.day===b.day;}
 function renderSpotlight(){const today=BIRTHDAYS.filter(isBirthdayToday);const label=document.getElementById('spotlightLabel');const title=document.getElementById('spotlightTitle');const intro=document.getElementById('spotlightIntro');if(today.length){label.textContent='TODAY WE CELEBRATE';title.textContent='Happy birthday, Stickies! 🎉';intro.textContent='The world is a little brighter because you are in it.';document.getElementById('spotlightName').textContent=today.map(b=>b.name).join(' & ');document.getElementById('spotlightMeta').textContent=today.map(b=>fmtDate(b.month,b.day)).join(' · ');document.getElementById('countdownNumber').textContent='🎂';document.getElementById('countdownUnit').textContent='your day!';return;}
 const upcoming=[...BIRTHDAYS].sort((a,b)=>daysUntil(a)-daysUntil(b));const next=upcoming[0];label.textContent='NEXT STICKY BIRTHDAY';title.textContent='A little older, a lot more loved.';intro.textContent='Our next trip around the sun together.';document.getElementById('spotlightName').textContent=next.name;document.getElementById('spotlightMeta').textContent=fmtDate(next.month,next.day)+' · '+next.tz.replaceAll('_',' ');document.getElementById('countdownNumber').textContent=daysUntil(next);document.getElementById('countdownUnit').textContent=daysUntil(next)===1?'day to go':'days to go';}
-function renderMonths(){const host=document.getElementById('months');host.innerHTML='';MONTHS.forEach((month,i)=>{const people=BIRTHDAYS.filter(b=>b.month===i+1).sort((a,b)=>a.day-b.day);const card=document.createElement('article');card.className='month'+(people.length?'':' empty');card.innerHTML=`<h3>${month.toUpperCase()}</h3>`+(people.length?people.map(b=>`<div class="birthday" data-name="${b.name.replaceAll('&','&amp;').replaceAll('"','&quot;')}"><strong>${b.name}</strong><time>${fmtDate(b.month,b.day).replace(month+' ','')}</time></div>`).join(''):'<div class="birthday"><span style="color:#8195ad">More birthdays to come…</span></div>');host.appendChild(card);});document.getElementById('birthdayCount').textContent=BIRTHDAYS.length+' confirmed birthdays';}
+function renderMonths(){const host=document.getElementById('months');host.innerHTML='';MONTHS.forEach((month,i)=>{const people=BIRTHDAYS.filter(b=>b.month===i+1).sort((a,b)=>a.day-b.day);const card=document.createElement('article');card.className='month'+(people.length?'':' empty');card.innerHTML=`<h3>${month.toUpperCase()}</h3>`+(people.length?people.map(b=>`<div class="birthday" data-name="${b.name.replaceAll('&','&amp;').replaceAll('"','&quot;')}"><strong>${b.name}</strong><time>${fmtDate(b.month,b.day).replace(month+' ','')}</time></div>`).join(''):'<div class="birthday"><span style="color:#8195ad">More birthdays to come…</span></div>');host.appendChild(card);});document.getElementById('birthdayCount').textContent=BIRTHDAYS.length+' birthdays';}
 renderSpotlight();renderMonths();setInterval(renderSpotlight,60000);
 // Paste the deployed Google Apps Script Web App URL here after deployment.
 const GUESTBOOK_API = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
